@@ -21,13 +21,13 @@ export class TelegramService {
         this.logger.error(`Error initializing Telegram bot: ${error.message}`);
     }
 
-    async sendHTMLMessage(htmlText: string) {
+    async sendHTMLMessage(htmlText: string, chartId: string) {
         const messageOptions: TelegramBot.SendMessageOptions = {
             parse_mode: 'HTML' as TelegramBot.ParseMode
         };
 
         try {
-            await this.bot.sendMessage(process.env.TELEGRAM_CHAT_ID || 'bot_cart_id', htmlText, messageOptions);
+            await this.bot.sendMessage(chartId || 'bot_cart_id', htmlText, messageOptions);
         } catch (error) {
             this.handleSendMessageError(error);
         }

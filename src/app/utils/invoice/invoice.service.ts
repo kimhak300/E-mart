@@ -14,10 +14,12 @@ export class InvoiceService {
 
     // Method to generate an invoice report
     async generateReport(receiptNumber: number) {
+
+        const receiptNumberStr = receiptNumber.toString();
         // Retrieving orders related to the specified receipt number
         const orders = await Order.findAll({
             where: {
-                receipt_number: receiptNumber,
+                receipt_number: receiptNumberStr,
             },
             include: [
                 {

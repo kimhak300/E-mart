@@ -48,92 +48,99 @@ export class ProductService {
        }
     }
 
-    async getData(
-        params?: {
-            page: number;
-            limit: number;
-            key?: string;
-            type?: number;
-            creator?: number;
-            startDate?: string;
-            endDate?: string;
-            sort_by?: string;
-            order?: string;
-        }
-    ) {
+    // -----------------------------------------
+    // Get Data (Listing)
+    // -----------------------------------------
+    async getData(params: {
+        page: number;
+        limit: number;
+        key?: string;
+        type?: number;
+        creator?: number;
+        startDate?: string;
+        endDate?: string;
+        sort_by?: string;
+        order?: string;
+    }): Promise<List | any> {
+
         try {
-            // Calculate offset for pagination
-            const offset = (params?.page - 1) * params?.limit;
-    
+            // Pagination
+            const offset = (params.page - 1) * params.limit;
+
+            // Cambodia Time
             const toCambodiaDate = (dateString: string, isEndOfDay = false): Date => {
                 const date = new Date(dateString);
-                const utcOffset = 7 * 60; // UTC+7 offset in minutes
+                const utcOffset = 7 * 60;
                 const localDate = new Date(date.getTime() + utcOffset * 60 * 1000);
-    
-                if (isEndOfDay) {
-                    localDate.setHours(23, 59, 59, 999); // End of day
-                } else {
-                    localDate.setHours(0, 0, 0, 0); // Start of day
-                }
+
+                localDate.setHours(
+                    isEndOfDay ? 23 : 0,
+                    isEndOfDay ? 59 : 0,
+                    isEndOfDay ? 59 : 0,
+                    isEndOfDay ? 999 : 0
+                );
+
                 return localDate;
             };
-    
-            // Calculate start and end dates for the filter
-            const start = params?.startDate ? toCambodiaDate(params.startDate) : null;
-            const end = params?.endDate ? toCambodiaDate(params.endDate, true) : null;
-    
-            // Construct the `where` clause
-            const where: any = {
-                ...(params?.key
-                    ? {
-                          [Op.or]: [
-                              { code: { [Op.iLike]: `%${params?.key}%` } },
-                              { name: { [Op.iLike]: `%${params?.key}%` } },
-                          ],
-                      }
-                    : {}),
-                ...(params.type ? { type_id: Number(params.type) } : {}),
-                ...(params.creator ? { creator_id: Number(params.creator) } : {}),
-                ...(start && end ? { created_at: { [Op.between]: [start, end] } } : {}),
-            };
 
+            const start = params.startDate ? toCambodiaDate(params.startDate) : null;
+            const end   = params.endDate   ? toCambodiaDate(params.endDate, true) : null;
 
-            if(params?.type){
-                where["type_id"] = params.type;
+            // WHERE CLAUSE
+            const where: any = {};
+
+            if (params.key) {
+                where[Op.or] = [
+                    { code: { [Op.iLike]: `%${params.key}%` } },
+                    { name: { [Op.iLike]: `%${params.key}%` } },
+                ];
             }
 
-            
-            if(params?.creator){
-                where["creator_id"] = params.creator;
+            if (params.type) {
+                where.type_id = Number(params.type);
             }
-    
-            const sortFieldProcessed = params?.sort_by || 'id'; // Default sorting by 'id'
-            const sortOrderProcessed = ['ASC', 'DESC'].includes((params?.order || 'DESC').toUpperCase())
-                ? params?.order.toUpperCase()
-                : 'DESC';
-    
+
+            if (params.creator) {
+                where.creator_id = Number(params.creator);
+            }
+
+            if (start && end) {
+                where.created_at = { [Op.between]: [start, end] };
+            }
+
+            // -------------------------------------
+            // SORTING FIXED
+            // -------------------------------------
+            let orderNormalized = 'DESC';
+
+            if (typeof params.order === 'string' && params.order.trim() !== '') {
+                const up = params.order.toUpperCase();
+                if (['ASC', 'DESC'].includes(up)) {
+                    orderNormalized = up;
+                }
+            }
+
+            const sortField = params.sort_by || 'id';
             const sort: Orders = [];
-            let additionalWhere: any = {};
-    
-            switch (sortFieldProcessed) {
-                // case 'type_id':
-                //     sort.push([col('type_id'), sortOrderProcessed]);
-                //     break;
+
+            switch (sortField) {
                 case 'name':
-                    sort.push([col('name'), sortOrderProcessed]);
+                    sort.push([col('name'), orderNormalized]);
                     break;
                 case 'unit_price':
-                    sort.push([col('unit_price'), sortOrderProcessed]);
+                    sort.push([col('unit_price'), orderNormalized]);
                     break;
                 case 'total_sale':
-                    sort.push([literal('"total_sale"'), sortOrderProcessed]);
+                    sort.push([literal('"total_sale"'), orderNormalized]);
                     break;
                 default:
-                    sort.push([sortFieldProcessed, sortOrderProcessed]);
+                    sort.push([sortField, orderNormalized]);
                     break;
             }
-    
-            // Retrieve products with associated product types and users
+
+            // ======================================
+            // QUERY PRODUCTS
+            // ======================================
             const { rows, count } = await Product.findAndCountAll({
                 attributes: [
                     'id',
@@ -144,9 +151,9 @@ export class ProductService {
                     'created_at',
                     [
                         literal(`(
-                        SELECT SUM(qty) 
-                        FROM order_details AS od 
-                        WHERE od.product_id = "Product"."id"
+                            SELECT SUM(qty) 
+                            FROM order_details AS od 
+                            WHERE od.product_id = "Product"."id"
                         )`),
                         'total_sale',
                     ],
@@ -166,33 +173,26 @@ export class ProductService {
                         attributes: ['id', 'name', 'avatar'],
                     },
                 ],
-                where: { ...where, ...additionalWhere },
-                distinct: true, //  unique rows are counted
-                offset: offset,
+                where,
+                distinct: true,
+                offset,
                 order: sort,
-                limit: params?.limit,
+                limit: params.limit,
             });
-    
-            // Calculate the total pages based on the total count
-            const totalPages = Math.ceil(count / params?.limit);
-            // console.log('totalPages', totalPages);
-            // console.log('count', count);
-    
-            // Format the response data
-            const dataFormat: List = {
+
+            return {
                 status: 'success',
                 data: rows,
                 pagination: {
-                    page: params?.page,
-                    limit: params?.limit,
-                    totalPage: totalPages,
+                    page: params.page,
+                    limit: params.limit,
+                    totalPage: Math.ceil(count / params.limit),
                     total: count,
                 },
             };
-    
-            return dataFormat;
+
         } catch (error) {
-            console.error('Error in listing method:', error); // Log the error for debugging
+            console.error('Error in listing method:', error);
             return {
                 status: 'error',
                 message: 'products/getData',

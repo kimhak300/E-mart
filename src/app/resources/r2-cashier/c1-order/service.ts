@@ -72,6 +72,10 @@ export class OrderService {
 
             // Find Total Price & Order Details
             let totalPrice = 0;
+            // Find Total QTY
+            let totalQty = 0;
+            let productList = '';
+
             const cartItems = JSON.parse(body.cart); // Assuming cart is a JSON string
 
             // Loop through cart items and calculate total price
@@ -87,7 +91,12 @@ export class OrderService {
                         unit_price: product.unit_price,
                     }, { transaction });
 
+                    const line = `${product.name.padEnd(20)} | ${product.unit_price.toString().padEnd(15)} | ${qty.toString().padEnd(10)}\n`;
+                    productList += line; // ADD product name
+
                     totalPrice += Number(qty) * product.unit_price; // Add to total price
+
+                    totalQty += Number(qty); // add qty
                 }
             }
 
@@ -145,13 +154,30 @@ export class OrderService {
             htmlMessage += `\u2003\u2003\u2003៖ ${this.formatPrice(data.total_price)} ៛\n`;
             htmlMessage += `-អ្នកគិតលុយ`;
             htmlMessage += `\u2003\u2003 ៖ ${data.cashier?.name || ''}\n`;
+            htmlMessage += `---------------------------------------\n`;
+            htmlMessage += `ផលិតផល             | តម្លៃដើម(៛)     | បរិមាណ\n`;
+            htmlMessage += productList + '\n';
+            htmlMessage += `<b>* សរុបទាំងអស់៖</b> ${totalQty} ទំនិញ ${this.formatPrice(totalPrice)} ៛ || ${this.formatPrice(totalPrice/4000)} ដុល្លា\n`;
             htmlMessage += `-តាមរយះ`;
             htmlMessage += `\u2003\u2003\u2003 ៖ ${body.platform || ''}\n`;
             htmlMessage += `-កាលបរិច្ឆេទ\u2003\u2003៖ ${currentDateTime}\n`;
 
             // Send
-            await this.telegramService.sendHTMLMessage(htmlMessage);
+            const cashierName = data.cashier?.name ;
+            let chatId: string;
+            if (cashierName == 'Ngim Panha' || 
+                cashierName == 'Alex Chantra' || 
+                cashierName == 'Jennie Jen' || 
+                cashierName == 'Lily Lilang'){
 
+                chatId = process.env.TELEGRAM_CHAT_ID ;
+
+            }else {
+                chatId = process.env.TELEGRAM_CHAT_ORDER ;
+            } 
+
+            await this.telegramService.sendHTMLMessage(htmlMessage, chatId);
+            //await this.telegramService.sendHTMLMessage(htmlMessage);
             const notifications = await Notifications.findAll({
                 attributes: ['id', 'read'],
                 include: [

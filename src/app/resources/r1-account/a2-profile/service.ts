@@ -147,4 +147,29 @@ export class ProfileService {
             throw new BadRequestException('Someting went wrong!. Please try again later.', 'Error Query');
         }
     }
+
+    async getProfile(userId: number) {
+        try {
+            const user = await User.findByPk(userId, {
+                attributes: ['id', 'name', 'avatar', 'phone', 'email', 'created_at'],
+                include: [Role]
+            });
+
+            if (!user) {
+                throw new BadRequestException('User not found');
+            }
+
+            return {
+                status: 'success',
+                data: user
+            };
+
+        } catch (error) {
+            throw new BadRequestException(
+                'Something went wrong!. Please try again later.',
+                'Error Query'
+            );
+        }
+    }
+
 }

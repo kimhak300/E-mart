@@ -11,6 +11,10 @@ export class ProfileController {
 
     constructor(private profileService: ProfileService) { }
 
+    @Get('/profile')
+    async getProfile(@UserDecorator() auth: User) {
+        return await this.profileService.getProfile(auth.id);
+    }
 
     @Put('/update')
     async updateProfile(@UserDecorator() auth: User, @Body() body: UpdateUserDto) {
@@ -37,6 +41,7 @@ export class ProfileController {
 
         return await this.profileService.listingLogs(auth.id, page_size, page);
     }
+
 
 }
 

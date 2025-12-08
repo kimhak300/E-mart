@@ -85,6 +85,7 @@ export class AuthService {
         // ===>> Prepare Response
         return {
             token: token,
+            user: user.roles,
             message: 'ចូលប្រព័ន្ធបានដោយជោគជ័យ'
         }
     }
@@ -160,11 +161,11 @@ export class AuthService {
             if (!user.roles || user.roles.length === 0) {
                 throw new InternalServerErrorException('User roles are missing or not properly loaded.');
             }
-
             const token = this.tokenGenerator.getToken(user);
 
             return {
                 token: token,
+                user:user.roles,
                 message: 'User default role has been switched successfully.',
             };
         } catch (error) {
