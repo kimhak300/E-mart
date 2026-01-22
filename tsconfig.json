@@ -1,6 +1,5 @@
 {
     "compilerOptions": {
-      "types": ["sequelize" /* other types */],
       "module": "commonjs",
       "declaration": true,
       "removeComments": true,
@@ -26,4 +25,3 @@
       "noFallthroughCasesInSwitch": false
     }
   }
-  

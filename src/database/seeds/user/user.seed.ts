@@ -59,10 +59,10 @@ const data = {
     roles: [{ name: 'អ្នកគ្រប់គ្រង', slug: 'admin' }, { name: 'អ្នកគិតប្រាក់', slug: 'cashier' }],
     users: [
         {
-            name: 'Ngim Panha',
-            phone: '0966817805',
-            email: 'ngimpanha0@gmail.com',
-            password: 'ngimpanha0',
+            name: 'Noem koemhak',
+            phone: '0884317616',
+            email: 'kimhak029@gmail.com',
+            password: 'kimhak',
             avatar: 'static/pos/user/avatar.png',
             creator_id: 1,
             created_at: new Date(),
@@ -71,7 +71,7 @@ const data = {
         {
             name: 'Mitzi Tei',
             phone: '081642940',
-            email: 'mitziisntsweetashoney@gmail.com',
+            email: 'ngimpanha0@gmail.com',
             password: 'mit642940',
             avatar: 'static/pos/user/avatar.png',
             creator_id: 1,
